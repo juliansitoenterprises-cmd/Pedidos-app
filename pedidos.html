@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pedidos Postres</title>
+
+<style>
+body {
+  font-family: Arial;
+  background: #121212;
+  color: #ffffff;
+  padding: 20px;
+}
+h1 { text-align: center; }
+
+input, select {
+  width: 100%;
+  padding: 10px;
+  margin: 5px 0;
+  background: #1e1e1e;
+  border: 1px solid #333;
+  color: white;
+}
+
+button {
+  width: 100%;
+  padding: 10px;
+  margin-top: 5px;
+  border: none;
+  color: white;
+  border-radius: 8px;
+}
+
+.guardar { background: #ff7a59; }
+.eliminar { background: #e74c3c; }
+.whatsapp { background: #25D366; }
+.estadoBtn { background: #444; }
+
+.pedido {
+  background: #1e1e1e;
+  padding: 12px;
+  margin-top: 10px;
+  border-left: 5px solid gray;
+  border-radius: 10px;
+}
+
+.pendiente { border-color: #f39c12; }
+.preparacion { border-color: #3498db; }
+.entregado { border-color: #2ecc71; }
+</style>
+</head>
+
+<body>
+
+<h1>🍰 Pedidos</h1>
+
+<input id="cliente" placeholder="Cliente">
+<input id="producto" placeholder="Producto">
+<input id="cantidad" type="number" placeholder="Cantidad">
+<input id="precio" type="number" placeholder="Precio unitario">
+
+<select id="pago">
+  <option>Efectivo</option>
+  <option>Nequi</option>
+  <option>Transferencia</option>
+</select>
+
+<button class="guardar" onclick="guardarPedido()">Guardar Pedido</button>
+
+<h2>📋 Lista de pedidos</h2>
+<div id="lista"></div>
+
+<script>
+let pedidos = JSON.parse(localStorage.getItem("pedidos")) || [];
+
+function guardarPedido() {
+  let cliente = document.getElementById("cliente").value;
+  let producto = document.getElementById("producto").value;
+  let cantidad = document.getElementById("cantidad").value;
+  let precio = document.getElementById("precio").value;
+  let pago = document.getElementById("pago").value;
+
+  let total = cantidad * precio;
+
+  let pedido = {
+    cliente, producto, cantidad, precio, pago, total,
+    estado: "Pendiente"
+  };
+
+  pedidos.push(pedido);
+  localStorage.setItem("pedidos", JSON.stringify(pedidos));
+  mostrarPedidos();
+}
+
+function cambiarEstado(index) {
+  let estadoActual = pedidos[index].estado;
+
+  if (estadoActual === "Pendiente") {
+    pedidos[index].estado = "En preparación";
+  } else if (estadoActual === "En preparación") {
+    pedidos[index].estado = "Entregado";
+  } else {
+    pedidos[index].estado = "Pendiente";
+  }
+
+  localStorage.setItem("pedidos", JSON.stringify(pedidos));
+  mostrarPedidos();
+}
+
+function eliminarPedido(index) {
+  pedidos.splice(index, 1);
+  localStorage.setItem("pedidos", JSON.stringify(pedidos));
+  mostrarPedidos();
+}
+
+function enviarWhatsApp(p) {
+  let mensaje = `Pedido:%0ACliente: ${p.cliente}%0AProducto: ${p.producto}%0ACantidad: ${p.cantidad}%0ATotal: $${p.total}%0APago: ${p.pago}%0AEstado: ${p.estado}`;
+  let url = `https://wa.me/?text=${mensaje}`;
+  window.open(url, "_blank");
+}
+
+function obtenerClaseEstado(estado) {
+  if (estado === "Pendiente") return "pendiente";
+  if (estado === "En preparación") return "preparacion";
+  if (estado === "Entregado") return "entregado";
+}
+
+function mostrarPedidos() {
+  let lista = document.getElementById("lista");
+  lista.innerHTML = "";
+
+  pedidos.forEach((p, index) => {
+    lista.innerHTML += `
+      <div class="pedido ${obtenerClaseEstado(p.estado)}">
+        <b>${p.cliente}</b><br>
+        ${p.producto} x${p.cantidad}<br>
+        Total: $${p.total}<br>
+        Pago: ${p.pago}<br>
+        <b>Estado: ${p.estado}</b>
+
+        <button class="estadoBtn" onclick="cambiarEstado(${index})">Cambiar Estado</button>
+        <button class="whatsapp" onclick='enviarWhatsApp(${JSON.stringify(p)})'>WhatsApp</button>
+        <button class="eliminar" onclick="eliminarPedido(${index})">Eliminar</button>
+      </div>
+    `;
+  });
+}
+
+mostrarPedidos();
+</script>
+
+</body>
+</html>
